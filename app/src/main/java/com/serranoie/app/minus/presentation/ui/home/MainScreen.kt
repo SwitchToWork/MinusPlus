@@ -38,6 +38,10 @@ import com.serranoie.app.minus.presentation.ui.main.MainBottomBar
 import com.serranoie.app.minus.presentation.ui.main.MainTab
 import com.serranoie.app.minus.presentation.ui.main.StatsTab
 import com.serranoie.app.minus.presentation.ui.main.TodayTab
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import com.serranoie.app.minus.presentation.ui.main.FloatingBarClearance
 
 private const val TAG = "ISAAC:MainScreen"
 
@@ -141,8 +145,8 @@ fun MainScreen(
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     val currencyCode = budgetUiState.budgetSettings?.currencyCode ?: "USD"
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.weight(1f)) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().padding(bottom = FloatingBarClearance)) {
             when (selectedTab) {
                 MainTab.HOME -> {
                 ChangelogGate(
@@ -292,6 +296,10 @@ fun MainScreen(
         MainBottomBar(
             selectedTab = selectedTab,
             onTabSelected = { selectedTab = it },
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding(),
         )
     }
 }

@@ -11,21 +11,27 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.serranoie.app.minus.R
 import com.serranoie.app.minus.domain.model.Transaction
-import com.serranoie.app.minus.presentation.util.font.format.formatCurrencySymbolOnly
+import com.serranoie.app.minus.presentation.ui.theme.bodySmallCondensed
+import com.serranoie.app.minus.presentation.ui.theme.displaySmallCondensed
+import com.serranoie.app.minus.presentation.ui.theme.headlineMediumCondensed
+import com.serranoie.app.minus.presentation.ui.theme.labelLargeCondensed
+import com.serranoie.app.minus.presentation.ui.theme.labelMediumCondensed
+import com.serranoie.app.minus.presentation.ui.theme.titleMediumCondensed
+import com.serranoie.app.minus.presentation.util.font.format.prettyDate
+import com.serranoie.app.minus.presentation.util.font.format.symbolOnlyCurrencyFormat
 import java.math.BigDecimal
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 
-internal val TAB_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM")
-internal val TAB_DATE_SHORT_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy")
-internal val TAB_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a")
+/** Space the floating navigation bar takes at the bottom of every tab. */
+internal val FloatingBarClearance = 96.dp
 
 /** Sum of the expense amounts in [transactions] (income and adjustments are stored as negatives). */
 internal fun sumSpent(transactions: List<Transaction>): BigDecimal =
@@ -37,16 +43,18 @@ internal fun TabHeader(
     caption: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
+    ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.headlineMediumCondensed,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         if (caption != null) {
             Text(
                 text = caption,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmallCondensed,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -61,31 +69,74 @@ internal fun AmountCard(
     supportingText: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    val currencyFormat = remember(currencyCode) { symbolOnlyCurrencyFormat(currencyCode) }
+
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMediumCondensed,
+                color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = formatCurrencySymbolOnly(amount, currencyCode),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.SemiBold,
+                text = currencyFormat.format(amount),
+                style = MaterialTheme.typography.displaySmallCondensed,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             if (supportingText != null) {
                 Text(
                     text = supportingText,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmallCondensed,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun DayHeader(
+    date: LocalDate?,
+    total: BigDecimal,
+    currencyCode: String,
+    modifier: Modifier = Modifier,
+) {
+    val currencyFormat = remember(currencyCode) { symbolOnlyCurrencyFormat(currencyCode) }
+
+    Row(
+        modifier =
+            modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text =
+                if (date == null) {
+                    stringResource(R.string.activity_no_date)
+                } else {
+                    prettyDate(
+                        date = date.atStartOfDay(),
+                        showTime = false,
+                        forceShowDate = true,
+                        human = true,
+                    )
+                },
+            style = MaterialTheme.typography.labelMediumCondensed,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = currencyFormat.format(total),
+            style = MaterialTheme.typography.labelLargeCondensed,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -95,49 +146,37 @@ internal fun TransactionRow(
     currencyCode: String,
     modifier: Modifier = Modifier,
 ) {
+    val currencyFormat = remember(currencyCode) { symbolOnlyCurrencyFormat(currencyCode) }
     val title = transaction.comment.ifBlank { stringResource(R.string.tab_untitled_transaction) }
+
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.titleMediumCondensed,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val subtitle = transaction.date?.format(TAB_TIME_FORMATTER)
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text =
+                    prettyDate(
+                        date = transaction.date,
+                        showTime = true,
+                        forceHideDate = true,
+                    ),
+                style = MaterialTheme.typography.bodySmallCondensed,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Text(
-            text = formatCurrencySymbolOnly(transaction.amount, currencyCode),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-internal fun EmptyState(
-    message: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = currencyFormat.format(transaction.amount),
+            style = MaterialTheme.typography.titleMediumCondensed,
+            color = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -149,25 +188,37 @@ internal fun StatRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.labelMediumCondensed,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.titleMediumCondensed,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
 
 @Composable
-internal fun Spacer16() {
-    androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
+internal fun EmptyState(
+    message: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmallCondensed,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

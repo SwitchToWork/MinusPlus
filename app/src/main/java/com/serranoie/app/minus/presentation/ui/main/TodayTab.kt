@@ -17,7 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.serranoie.app.minus.R
 import com.serranoie.app.minus.domain.model.Transaction
-import java.math.BigDecimal
+import com.serranoie.app.minus.presentation.ui.theme.labelMediumCondensed
+import com.serranoie.app.minus.presentation.util.font.format.prettyDate
 import java.time.LocalDate
 
 /**
@@ -43,10 +44,16 @@ fun TodayTab(
     ) {
         TabHeader(
             title = stringResource(R.string.tab_today),
-            caption = today.format(TAB_DATE_FORMATTER),
+            caption =
+                prettyDate(
+                    date = today.atStartOfDay(),
+                    showTime = false,
+                    forceShowDate = true,
+                    human = true,
+                ),
         )
         AmountCard(
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
             label = stringResource(R.string.today_spent_label),
             amount = spentToday,
             currencyCode = currencyCode,
@@ -63,13 +70,13 @@ fun TodayTab(
         } else {
             Text(
                 text = stringResource(R.string.today_entries_label),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.labelMediumCondensed,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
             )
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(bottom = FloatingBarClearance),
             ) {
                 items(todaysTransactions, key = { it.id }) { transaction ->
                     TransactionRow(
